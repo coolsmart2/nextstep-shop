@@ -8,6 +8,9 @@ import nextstep.member.domain.Member;
 import nextstep.product.domain.Product;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 
 import static nextstep.fixture.MemberBuilder.aMember;
@@ -20,12 +23,18 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class OrderServiceTest {
 
+    /** 평일(월요일)로 고정한 시계. 일요일 할인이 끼어들지 않도록 한다. */
+    private static final Clock WEEKDAY_CLOCK = Clock.fixed(
+            LocalDate.of(2026, 12, 14).atStartOfDay(ZoneId.systemDefault()).toInstant(),
+            ZoneId.systemDefault()
+    );
+
     private final FakeMemberRepository memberRepository = new FakeMemberRepository();
     private final FakeProductRepository productRepository = new FakeProductRepository();
     private final FakeCouponRepository couponRepository = new FakeCouponRepository();
-    private final OrderService orderService = new OrderService(memberRepository, productRepository, couponRepository);
+    private final OrderService orderService = new OrderService(
+            memberRepository, productRepository, couponRepository, WEEKDAY_CLOCK);
 
-    // 주의: 이 테스트는 일요일에 실행하면 실패한다. 왜일까? (OrderService.order()를 읽어 보자)
     @Test
     void 골드_회원은_상품_금액에서_5퍼센트_할인된_금액을_결제한다() {
         // given

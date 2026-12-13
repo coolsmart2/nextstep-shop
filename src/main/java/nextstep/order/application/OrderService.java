@@ -13,6 +13,7 @@ import nextstep.product.infra.ProductRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.List;
@@ -25,6 +26,7 @@ public class OrderService {
     private final MemberRepository memberRepository;
     private final ProductRepository productRepository;
     private final CouponRepository couponRepository;
+    private final Clock clock;
 
     public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
         Member member = memberRepository.findById(memberId).orElseThrow();
@@ -49,7 +51,7 @@ public class OrderService {
             }
         }
         if (total < 50000 && !member.getGrade().name().equals("VIP") && !freeShipping) total += 3000;
-        if (LocalDate.now().getDayOfWeek() == DayOfWeek.SUNDAY) total -= 1000;
+        if (LocalDate.now(clock).getDayOfWeek() == DayOfWeek.SUNDAY) total -= 1000;
 
         PaymentClient.pay(member.getCardNo(), total);   // static 외부 호출
         for (int i = 0; i < productIds.size(); i++) {   // 재고 차감
