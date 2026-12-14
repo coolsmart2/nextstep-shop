@@ -6,8 +6,6 @@ import nextstep.common.domain.BusinessRuleException;
 import nextstep.coupon.infra.CouponRepository;
 import nextstep.member.domain.Member;
 import nextstep.member.infra.MemberRepository;
-import nextstep.order.infra.EmailSender;
-import nextstep.order.infra.PaymentClient;
 import nextstep.product.domain.Product;
 import nextstep.product.infra.ProductRepository;
 import org.springframework.stereotype.Service;
@@ -27,6 +25,8 @@ public class OrderService {
     private final ProductRepository productRepository;
     private final CouponRepository couponRepository;
     private final Clock clock;
+    private final PaymentGateway paymentGateway;
+    private final NotificationGateway notificationGateway;
 
     public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
         Member member = memberRepository.findById(memberId).orElseThrow();
@@ -53,12 +53,12 @@ public class OrderService {
         if (total < 50000 && !member.getGrade().name().equals("VIP") && !freeShipping) total += 3000;
         if (LocalDate.now(clock).getDayOfWeek() == DayOfWeek.SUNDAY) total -= 1000;
 
-        PaymentClient.pay(member.getCardNo(), total);   // static 외부 호출
+        paymentGateway.pay(member.getCardNo(), total);
         for (int i = 0; i < productIds.size(); i++) {   // 재고 차감
             Product p = productRepository.findById(productIds.get(i));
             p.setStock(p.getStock() - quantities.get(i));
         }
-        EmailSender.send(member.getEmail(), "주문 완료: " + total);
+        notificationGateway.send(member.getEmail(), "주문 완료: " + total);
         return total;
     }
 }

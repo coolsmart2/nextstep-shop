@@ -5,6 +5,8 @@ import nextstep.fake.FakeMemberRepository;
 import nextstep.fake.FakeProductRepository;
 import nextstep.member.domain.Grade;
 import nextstep.member.domain.Member;
+import nextstep.order.infra.EmailSender;
+import nextstep.order.infra.PaymentClient;
 import nextstep.product.domain.Product;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +35,8 @@ class OrderServiceTest {
     private final FakeProductRepository productRepository = new FakeProductRepository();
     private final FakeCouponRepository couponRepository = new FakeCouponRepository();
     private final OrderService orderService = new OrderService(
-            memberRepository, productRepository, couponRepository, WEEKDAY_CLOCK);
+            memberRepository, productRepository, couponRepository, WEEKDAY_CLOCK,
+            new PaymentClient(), new EmailSender());
 
     @Test
     void 골드_회원은_상품_금액에서_5퍼센트_할인된_금액을_결제한다() {
