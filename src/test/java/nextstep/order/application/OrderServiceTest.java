@@ -108,6 +108,23 @@ class OrderServiceTest {
         assertThat(재고(shirt)).isEqualTo(-2);   // 5 - 3 - 4. 음수 재고를 막지 않는다
     }
 
+    @Test
+    void 여러_상품_중_하나라도_재고가_부족하면_다른_상품의_재고도_차감되지_않는다() {
+        Member member = 회원(Grade.NORMAL);
+        Product shirt = 상품("셔츠", 10_000, 10);
+        Product coat = 상품("코트", 20_000, 1);
+
+        assertThatThrownBy(() -> orderService.order(
+                member.getId(), List.of(shirt.getId(), coat.getId()), List.of(2, 2), null))
+                .isExactlyInstanceOf(RuntimeException.class)
+                .hasMessage("재고 부족");
+
+        assertThat(재고(shirt)).isEqualTo(10);
+        assertThat(재고(coat)).isEqualTo(1);
+        assertThat(paymentGateway.payments()).isEmpty();
+        assertThat(notificationGateway.notifications()).isEmpty();
+    }
+
     // ---- 등급 할인 ----
 
     @Test
@@ -159,6 +176,15 @@ class OrderServiceTest {
         Product jacket = 상품("재킷", 50_000, 100);
 
         assertThat(주문한다(orderService, member, jacket, 1, null)).isEqualTo(50_000);
+    }
+
+    @Test
+    void 원금이_50000원이어도_등급_할인_후_50000원_미만이면_배송비_3000원을_더한다() {
+        Member gold = 회원(Grade.GOLD);
+        Product jacket = 상품("재킷", 50_000, 100);
+
+        // 50,000 × 0.95 = 47,500 < 50,000 → 배송비 3,000 = 50,500
+        assertThat(주문한다(orderService, gold, jacket, 1, null)).isEqualTo(50_500);
     }
 
     // ---- 쿠폰 ----
@@ -278,6 +304,16 @@ class OrderServiceTest {
 
         // 10,000 + 배송비 3,000 - 일요일 할인 1,000 = 12,000
         assertThat(주문한다(sundayService, member, shirt, 1, null)).isEqualTo(12_000);
+    }
+
+    @Test
+    void 일요일에_할인_후_정확히_50000원이면_배송비_없이_1000원만_할인된다() {
+        OrderService sundayService = orderServiceOn(SUNDAY);
+        Member member = 회원(Grade.NORMAL);
+        Product jacket = 상품("재킷", 50_000, 100);
+
+        // 배송비 판단(50,000 → 0원) 후 일요일 할인(-1,000) = 49,000
+        assertThat(주문한다(sundayService, member, jacket, 1, null)).isEqualTo(49_000);
     }
 
     // ---- 회원 ----
