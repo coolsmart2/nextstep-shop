@@ -30,16 +30,9 @@ public class OrderService {
 
     public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
         Member member = memberRepository.findById(memberId).orElseThrow();
-        int total = 0;
-        for (int i = 0; i < productIds.size(); i++) {
-            Product p = productRepository.findById(productIds.get(i));
-            if (p.getStock() < quantities.get(i)) throw new RuntimeException("재고 부족");
-            total += p.getPrice() * quantities.get(i);
-        }
-        int originalTotal = total;
+        int originalTotal = calculateOriginalTotal(productIds, quantities);
+        int total = applyGradeDiscount(member, originalTotal);
         boolean freeShipping = false;
-        if (member.getGrade().name().equals("VIP")) total = (int) (total * 0.9);
-        else if (member.getGrade().name().equals("GOLD")) total = (int) (total * 0.95);
 
         if (couponCode != null) {
             Coupon c = couponRepository.findByCode(couponCode);
@@ -50,15 +43,46 @@ public class OrderService {
                 freeShipping = originalTotal >= 10000;
             }
         }
-        if (total < 50000 && !member.getGrade().name().equals("VIP") && !freeShipping) total += 3000;
-        if (LocalDate.now(clock).getDayOfWeek() == DayOfWeek.SUNDAY) total -= 1000;
+        total = applyShippingFee(member, total, freeShipping);
+        total = applySundayDiscount(total);
 
         paymentGateway.pay(member.getCardNo(), total);
-        for (int i = 0; i < productIds.size(); i++) {   // 재고 차감
+        decreaseStocks(productIds, quantities);
+        notificationGateway.send(member.getEmail(), "주문 완료: " + total);
+        return total;
+    }
+
+    /** 재고를 확인하면서 할인 전 상품 금액 합계를 구한다. 재고가 부족하면 예외를 던진다. */
+    private int calculateOriginalTotal(List<Long> productIds, List<Integer> quantities) {
+        int total = 0;
+        for (int i = 0; i < productIds.size(); i++) {
+            Product p = productRepository.findById(productIds.get(i));
+            if (p.getStock() < quantities.get(i)) throw new RuntimeException("재고 부족");
+            total += p.getPrice() * quantities.get(i);
+        }
+        return total;
+    }
+
+    private int applyGradeDiscount(Member member, int total) {
+        if (member.getGrade().name().equals("VIP")) return (int) (total * 0.9);
+        if (member.getGrade().name().equals("GOLD")) return (int) (total * 0.95);
+        return total;
+    }
+
+    private int applyShippingFee(Member member, int total, boolean freeShipping) {
+        if (total < 50000 && !member.getGrade().name().equals("VIP") && !freeShipping) return total + 3000;
+        return total;
+    }
+
+    private int applySundayDiscount(int total) {
+        if (LocalDate.now(clock).getDayOfWeek() == DayOfWeek.SUNDAY) return total - 1000;
+        return total;
+    }
+
+    private void decreaseStocks(List<Long> productIds, List<Integer> quantities) {
+        for (int i = 0; i < productIds.size(); i++) {
             Product p = productRepository.findById(productIds.get(i));
             p.setStock(p.getStock() - quantities.get(i));
         }
-        notificationGateway.send(member.getEmail(), "주문 완료: " + total);
-        return total;
     }
 }
