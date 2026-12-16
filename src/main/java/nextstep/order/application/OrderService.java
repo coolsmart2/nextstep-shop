@@ -7,13 +7,13 @@ import nextstep.member.infra.MemberRepository;
 import nextstep.order.domain.CouponPolicyFactory;
 import nextstep.order.domain.OrderPricing;
 import nextstep.order.domain.ShippingFeePolicy;
+import nextstep.order.domain.SundayDiscountPolicy;
 import nextstep.product.domain.Product;
 import nextstep.product.infra.ProductRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -29,6 +29,7 @@ public class OrderService {
     private final PaymentGateway paymentGateway;
     private final NotificationGateway notificationGateway;
     private final ShippingFeePolicy shippingFeePolicy = ShippingFeePolicy.standard();
+    private final SundayDiscountPolicy sundayDiscountPolicy = SundayDiscountPolicy.standard();
 
     public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
         Member member = memberRepository.findById(memberId).orElseThrow();
@@ -39,7 +40,8 @@ public class OrderService {
             pricing = CouponPolicyFactory.from(couponRepository.findByCode(couponCode)).apply(pricing, member.getGrade());
         }
         pricing = shippingFeePolicy.apply(pricing, member.getGrade());
-        int total = applySundayDiscount(pricing.total());
+        pricing = sundayDiscountPolicy.apply(pricing, LocalDate.now(clock));
+        int total = pricing.total();
 
         paymentGateway.pay(member.getCardNo(), total);
         decreaseStocks(productIds, quantities);
@@ -60,11 +62,6 @@ public class OrderService {
 
     private int applyGradeDiscount(Member member, int total) {
         return member.applyGradeDiscount(total);
-    }
-
-    private int applySundayDiscount(int total) {
-        if (LocalDate.now(clock).getDayOfWeek() == DayOfWeek.SUNDAY) return total - 1000;
-        return total;
     }
 
     private void decreaseStocks(List<Long> productIds, List<Integer> quantities) {
