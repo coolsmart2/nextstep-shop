@@ -5,6 +5,8 @@ import nextstep.coupon.infra.CouponRepository;
 import nextstep.member.domain.Member;
 import nextstep.member.infra.MemberRepository;
 import nextstep.order.domain.CouponPolicyFactory;
+import nextstep.order.domain.OrderLine;
+import nextstep.order.domain.OrderLines;
 import nextstep.order.domain.OrderPricing;
 import nextstep.order.domain.ShippingFeePolicy;
 import nextstep.order.domain.SundayDiscountPolicy;
@@ -15,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -33,7 +36,9 @@ public class OrderService {
 
     public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
         Member member = memberRepository.findById(memberId).orElseThrow();
-        int originalTotal = calculateOriginalTotal(productIds, quantities);
+        OrderLines orderLines = loadOrderLines(productIds, quantities);
+        orderLines.checkStocks();
+        int originalTotal = orderLines.originalTotal();
         OrderPricing pricing = new OrderPricing(originalTotal, applyGradeDiscount(member, originalTotal), false);
 
         if (couponCode != null) {
@@ -44,30 +49,21 @@ public class OrderService {
         int total = pricing.total();
 
         paymentGateway.pay(member.getCardNo(), total);
-        decreaseStocks(productIds, quantities);
+        orderLines.decreaseStocks();
         notificationGateway.send(member.getEmail(), "주문 완료: " + total);
         return total;
     }
 
-    /** 재고를 확인하면서 할인 전 상품 금액 합계를 구한다. 재고가 부족하면 예외를 던진다. */
-    private int calculateOriginalTotal(List<Long> productIds, List<Integer> quantities) {
-        int total = 0;
+    private OrderLines loadOrderLines(List<Long> productIds, List<Integer> quantities) {
+        List<OrderLine> lines = new ArrayList<>(productIds.size());
         for (int i = 0; i < productIds.size(); i++) {
-            Product p = productRepository.findById(productIds.get(i));
-            p.checkStock(quantities.get(i));
-            total += p.calculatePrice(quantities.get(i));
+            Product product = productRepository.findById(productIds.get(i));
+            lines.add(new OrderLine(product, quantities.get(i)));
         }
-        return total;
+        return new OrderLines(lines);
     }
 
     private int applyGradeDiscount(Member member, int total) {
         return member.applyGradeDiscount(total);
-    }
-
-    private void decreaseStocks(List<Long> productIds, List<Integer> quantities) {
-        for (int i = 0; i < productIds.size(); i++) {
-            Product p = productRepository.findById(productIds.get(i));
-            p.decreaseStock(quantities.get(i));
-        }
     }
 }
