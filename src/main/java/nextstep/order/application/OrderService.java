@@ -31,6 +31,7 @@ public class OrderService {
     private final Clock clock;
     private final PaymentGateway paymentGateway;
     private final NotificationGateway notificationGateway;
+    private final CouponPolicyFactory couponPolicyFactory = CouponPolicyFactory.standard();
 
     public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
         Member member = memberRepository.findById(memberId).orElseThrow();
@@ -60,6 +61,6 @@ public class OrderService {
         if (couponCode == null) {
             return new NoEffectCouponPolicy();
         }
-        return CouponPolicyFactory.from(couponRepository.findByCode(couponCode));
+        return couponPolicyFactory.create(couponRepository.findByCode(couponCode));
     }
 }
