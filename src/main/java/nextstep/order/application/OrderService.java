@@ -64,9 +64,7 @@ public class OrderService {
     }
 
     private int applyGradeDiscount(Member member, int total) {
-        if (member.getGrade().name().equals("VIP")) return (int) (total * 0.9);
-        if (member.getGrade().name().equals("GOLD")) return (int) (total * 0.95);
-        return total;
+        return member.getGrade().applyDiscount(total);
     }
 
     private int applyShippingFee(Member member, int total, boolean freeShipping) {
