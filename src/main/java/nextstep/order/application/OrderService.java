@@ -1,11 +1,11 @@
 package nextstep.order.application;
 
 import lombok.RequiredArgsConstructor;
-import nextstep.coupon.domain.Coupon;
-import nextstep.common.domain.BusinessRuleException;
 import nextstep.coupon.infra.CouponRepository;
 import nextstep.member.domain.Member;
 import nextstep.member.infra.MemberRepository;
+import nextstep.order.domain.CouponPolicyFactory;
+import nextstep.order.domain.OrderPricing;
 import nextstep.product.domain.Product;
 import nextstep.product.infra.ProductRepository;
 import org.springframework.stereotype.Service;
@@ -31,19 +31,12 @@ public class OrderService {
     public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
         Member member = memberRepository.findById(memberId).orElseThrow();
         int originalTotal = calculateOriginalTotal(productIds, quantities);
-        int total = applyGradeDiscount(member, originalTotal);
-        boolean freeShipping = false;
+        OrderPricing pricing = new OrderPricing(originalTotal, applyGradeDiscount(member, originalTotal), false);
 
         if (couponCode != null) {
-            Coupon c = couponRepository.findByCode(couponCode);
-            if (c.getType() == 1) total -= c.getAmount();
-            else if (c.getType() == 2) total = total - total * c.getRate() / 100;
-            else if (c.getType() == 3) {
-                if (member.isVip()) throw new BusinessRuleException("VIP 회원은 무료 배송 쿠폰을 사용할 수 없습니다.");
-                freeShipping = originalTotal >= 10000;
-            }
+            pricing = CouponPolicyFactory.from(couponRepository.findByCode(couponCode)).apply(pricing, member.getGrade());
         }
-        total = applyShippingFee(member, total, freeShipping);
+        int total = applyShippingFee(member, pricing.total(), pricing.freeShipping());
         total = applySundayDiscount(total);
 
         paymentGateway.pay(member.getCardNo(), total);
