@@ -39,7 +39,7 @@ public class OrderService {
             if (c.getType() == 1) total -= c.getAmount();
             else if (c.getType() == 2) total = total - total * c.getRate() / 100;
             else if (c.getType() == 3) {
-                if (member.getGrade().name().equals("VIP")) throw new BusinessRuleException("VIP 회원은 무료 배송 쿠폰을 사용할 수 없습니다.");
+                if (member.isVip()) throw new BusinessRuleException("VIP 회원은 무료 배송 쿠폰을 사용할 수 없습니다.");
                 freeShipping = originalTotal >= 10000;
             }
         }
@@ -64,11 +64,11 @@ public class OrderService {
     }
 
     private int applyGradeDiscount(Member member, int total) {
-        return member.getGrade().applyDiscount(total);
+        return member.applyGradeDiscount(total);
     }
 
     private int applyShippingFee(Member member, int total, boolean freeShipping) {
-        if (total < 50000 && !member.getGrade().name().equals("VIP") && !freeShipping) return total + 3000;
+        if (total < 50000 && !member.isVip() && !freeShipping) return total + 3000;
         return total;
     }
 
