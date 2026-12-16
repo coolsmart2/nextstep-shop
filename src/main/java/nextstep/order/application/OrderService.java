@@ -57,8 +57,8 @@ public class OrderService {
         int total = 0;
         for (int i = 0; i < productIds.size(); i++) {
             Product p = productRepository.findById(productIds.get(i));
-            if (p.getStock() < quantities.get(i)) throw new RuntimeException("재고 부족");
-            total += p.getPrice() * quantities.get(i);
+            p.checkStock(quantities.get(i));
+            total += p.calculatePrice(quantities.get(i));
         }
         return total;
     }
@@ -80,7 +80,7 @@ public class OrderService {
     private void decreaseStocks(List<Long> productIds, List<Integer> quantities) {
         for (int i = 0; i < productIds.size(); i++) {
             Product p = productRepository.findById(productIds.get(i));
-            p.setStock(p.getStock() - quantities.get(i));
+            p.decreaseStock(quantities.get(i));
         }
     }
 }

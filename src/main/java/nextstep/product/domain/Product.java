@@ -30,7 +30,18 @@ public class Product {
         this.stock = stock;
     }
 
-    public void setStock(int stock) {
-        this.stock = stock;
+    /** 재고가 수량보다 적으면 예외를 던진다. */
+    public void checkStock(int quantity) {
+        if (stock < quantity) throw new RuntimeException("재고 부족");
+    }
+
+    /** 단가에 수량을 곱한 금액을 돌려준다. */
+    public int calculatePrice(int quantity) {
+        return price * quantity;
+    }
+
+    /** 재고를 차감한다. 차감 결과가 음수여도 막지 않는다. */
+    public void decreaseStock(int quantity) {
+        this.stock -= quantity;
     }
 }
