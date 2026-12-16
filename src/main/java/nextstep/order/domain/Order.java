@@ -1,30 +1,30 @@
 package nextstep.order.domain;
 
-import nextstep.member.domain.Member;
+import nextstep.member.domain.Grade;
 
 import java.time.LocalDate;
 
 /** 주문 도메인 객체. 금액 계산(조회)과 결제 완료 후 재고 차감(명령)을 분리한다. */
 public final class Order {
 
-    private final Member member;
+    private final Grade grade;
     private final OrderLines orderLines;
     private final CouponPolicy couponPolicy;
     private final ShippingFeePolicy shippingFeePolicy;
     private final SundayDiscountPolicy sundayDiscountPolicy;
 
-    public Order(Member member, OrderLines orderLines, CouponPolicy couponPolicy) {
-        this(member, orderLines, couponPolicy, ShippingFeePolicy.standard(), SundayDiscountPolicy.standard());
+    public Order(Grade grade, OrderLines orderLines, CouponPolicy couponPolicy) {
+        this(grade, orderLines, couponPolicy, ShippingFeePolicy.standard(), SundayDiscountPolicy.standard());
     }
 
     public Order(
-            Member member,
+            Grade grade,
             OrderLines orderLines,
             CouponPolicy couponPolicy,
             ShippingFeePolicy shippingFeePolicy,
             SundayDiscountPolicy sundayDiscountPolicy
     ) {
-        this.member = member;
+        this.grade = grade;
         this.orderLines = orderLines;
         this.couponPolicy = couponPolicy;
         this.shippingFeePolicy = shippingFeePolicy;
@@ -34,9 +34,9 @@ public final class Order {
     /** 등급 할인 → 쿠폰 → 배송비 → 일요일 할인 순서로 최종 결제 금액을 계산한다. */
     public int calculateTotal(LocalDate orderDate) {
         int originalTotal = orderLines.originalTotal();
-        OrderPricing pricing = new OrderPricing(originalTotal, member.applyGradeDiscount(originalTotal), false);
-        pricing = couponPolicy.apply(pricing, member.getGrade());
-        pricing = shippingFeePolicy.apply(pricing, member.getGrade());
+        OrderPricing pricing = new OrderPricing(originalTotal, grade.applyDiscount(originalTotal), false);
+        pricing = couponPolicy.apply(pricing, grade);
+        pricing = shippingFeePolicy.apply(pricing, grade);
         pricing = sundayDiscountPolicy.apply(pricing, orderDate);
         return pricing.total();
     }

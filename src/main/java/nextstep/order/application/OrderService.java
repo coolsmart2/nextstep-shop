@@ -38,7 +38,7 @@ public class OrderService {
         orderLines.checkStocks();
         CouponPolicy couponPolicy = resolveCouponPolicy(couponCode);
 
-        Order order = new Order(member, orderLines, couponPolicy);
+        Order order = new Order(member.getGrade(), orderLines, couponPolicy);
         int total = order.calculateTotal(LocalDate.now(clock));
 
         paymentGateway.pay(member.getCardNo(), total);
