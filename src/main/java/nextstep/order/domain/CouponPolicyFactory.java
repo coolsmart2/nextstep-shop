@@ -12,21 +12,22 @@ public final class CouponPolicyFactory {
 
     private final Map<Integer, Function<Coupon, CouponPolicy>> creators;
 
-    public CouponPolicyFactory(Map<Integer, Function<Coupon, CouponPolicy>> creators) {
-        this.creators = Map.copyOf(creators);
-    }
-
-    /** 기본 쿠폰 3종(정액, 정률, 무료 배송)이 등록된 팩토리를 돌려준다. */
-    public static CouponPolicyFactory standard() {
-        return new CouponPolicyFactory(Map.of(
+    /** 기본 쿠폰 3종(정액, 정률, 무료 배송)이 등록된 팩토리. */
+    public CouponPolicyFactory() {
+        this(Map.of(
                 1, coupon -> new FixedAmountCouponPolicy(coupon.getAmount()),
                 2, coupon -> new FixedRateCouponPolicy(coupon.getRate()),
                 3, coupon -> new FreeShippingCouponPolicy()
         ));
     }
 
+    public CouponPolicyFactory(Map<Integer, Function<Coupon, CouponPolicy>> creators) {
+        this.creators = Map.copyOf(creators);
+    }
+
     /** 쿠폰이 null이면 NullPointerException이 난다. */
     public CouponPolicy create(Coupon coupon) {
-        return creators.getOrDefault(coupon.getType(), NO_EFFECT).apply(coupon);
+        Function<Coupon, CouponPolicy> creator = creators.getOrDefault(coupon.getType(), NO_EFFECT);
+        return creator.apply(coupon);
     }
 }

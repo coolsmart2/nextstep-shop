@@ -7,8 +7,8 @@ import java.time.LocalDate;
 public record SundayDiscountPolicy(int discountAmount) {
 
     /** 기본 정책: 일요일 1,000원 할인. */
-    public static SundayDiscountPolicy standard() {
-        return new SundayDiscountPolicy(1_000);
+    public SundayDiscountPolicy() {
+        this(1_000);
     }
 
     public OrderPricing apply(OrderPricing pricing, LocalDate orderDate) {

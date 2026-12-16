@@ -11,7 +11,7 @@ class SundayDiscountPolicyTest {
     private static final LocalDate SUNDAY = LocalDate.of(2026, 12, 13);
     private static final LocalDate MONDAY = LocalDate.of(2026, 12, 14);
 
-    private final SundayDiscountPolicy policy = SundayDiscountPolicy.standard();
+    private final SundayDiscountPolicy policy = new SundayDiscountPolicy();
 
     @Test
     void 일요일에는_1000원을_할인한다() {

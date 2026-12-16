@@ -8,8 +8,8 @@ import nextstep.member.domain.Grade;
 public record ShippingFeePolicy(int freeShippingThreshold, int fee) {
 
     /** 기본 정책: 5만원 미만이면 배송비 3,000원. */
-    public static ShippingFeePolicy standard() {
-        return new ShippingFeePolicy(50_000, 3_000);
+    public ShippingFeePolicy() {
+        this(50_000, 3_000);
     }
 
     public OrderPricing apply(OrderPricing pricing, Grade grade) {

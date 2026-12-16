@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class CouponPolicyTest {
 
-    private final CouponPolicyFactory factory = CouponPolicyFactory.standard();
+    private final CouponPolicyFactory factory = new CouponPolicyFactory();
 
     @Test
     void 정액_쿠폰은_금액에서_할인_금액을_뺀다() {

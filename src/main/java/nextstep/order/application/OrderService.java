@@ -31,7 +31,7 @@ public class OrderService {
     private final Clock clock;
     private final PaymentGateway paymentGateway;
     private final NotificationGateway notificationGateway;
-    private final CouponPolicyFactory couponPolicyFactory = CouponPolicyFactory.standard();
+    private final CouponPolicyFactory couponPolicyFactory = new CouponPolicyFactory();
 
     public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
         Member member = memberRepository.findById(memberId).orElseThrow();

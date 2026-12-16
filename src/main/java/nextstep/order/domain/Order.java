@@ -9,36 +9,24 @@ public final class Order {
 
     private final Grade grade;
     private final OrderLines orderLines;
-    private final CouponPolicy couponPolicy;
-    private final ShippingFeePolicy shippingFeePolicy;
-    private final SundayDiscountPolicy sundayDiscountPolicy;
+    private final OrderPricingPolicies policies;
 
     public Order(Grade grade, OrderLines orderLines, CouponPolicy couponPolicy) {
-        this(grade, orderLines, couponPolicy, ShippingFeePolicy.standard(), SundayDiscountPolicy.standard());
+        this(grade, orderLines, new OrderPricingPolicies(couponPolicy));
     }
 
-    public Order(
-            Grade grade,
-            OrderLines orderLines,
-            CouponPolicy couponPolicy,
-            ShippingFeePolicy shippingFeePolicy,
-            SundayDiscountPolicy sundayDiscountPolicy
-    ) {
+    public Order(Grade grade, OrderLines orderLines, OrderPricingPolicies policies) {
         this.grade = grade;
         this.orderLines = orderLines;
-        this.couponPolicy = couponPolicy;
-        this.shippingFeePolicy = shippingFeePolicy;
-        this.sundayDiscountPolicy = sundayDiscountPolicy;
+        this.policies = policies;
     }
 
     /** 등급 할인 → 쿠폰 → 배송비 → 일요일 할인 순서로 최종 결제 금액을 계산한다. */
     public int calculateTotal(LocalDate orderDate) {
         int originalTotal = orderLines.originalTotal();
         OrderPricing pricing = new OrderPricing(originalTotal, grade.applyDiscount(originalTotal), false);
-        pricing = couponPolicy.apply(pricing, grade);
-        pricing = shippingFeePolicy.apply(pricing, grade);
-        pricing = sundayDiscountPolicy.apply(pricing, orderDate);
-        return pricing.total();
+        OrderPricing priced = policies.apply(pricing, grade, orderDate);
+        return priced.total();
     }
 
     /** 결제가 끝난 뒤 주문 항목의 재고를 차감한다. */

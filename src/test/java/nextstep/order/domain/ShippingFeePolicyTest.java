@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class ShippingFeePolicyTest {
 
-    private final ShippingFeePolicy policy = ShippingFeePolicy.standard();
+    private final ShippingFeePolicy policy = new ShippingFeePolicy();
 
     @Test
     void 할인_후_금액이_5만원_미만이면_배송비_3000원을_더한다() {
