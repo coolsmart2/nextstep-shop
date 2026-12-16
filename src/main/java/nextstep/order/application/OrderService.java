@@ -4,12 +4,12 @@ import lombok.RequiredArgsConstructor;
 import nextstep.coupon.infra.CouponRepository;
 import nextstep.member.domain.Member;
 import nextstep.member.infra.MemberRepository;
+import nextstep.order.domain.CouponPolicy;
 import nextstep.order.domain.CouponPolicyFactory;
+import nextstep.order.domain.NoEffectCouponPolicy;
+import nextstep.order.domain.Order;
 import nextstep.order.domain.OrderLine;
 import nextstep.order.domain.OrderLines;
-import nextstep.order.domain.OrderPricing;
-import nextstep.order.domain.ShippingFeePolicy;
-import nextstep.order.domain.SundayDiscountPolicy;
 import nextstep.product.domain.Product;
 import nextstep.product.infra.ProductRepository;
 import org.springframework.stereotype.Service;
@@ -31,25 +31,18 @@ public class OrderService {
     private final Clock clock;
     private final PaymentGateway paymentGateway;
     private final NotificationGateway notificationGateway;
-    private final ShippingFeePolicy shippingFeePolicy = ShippingFeePolicy.standard();
-    private final SundayDiscountPolicy sundayDiscountPolicy = SundayDiscountPolicy.standard();
 
     public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
         Member member = memberRepository.findById(memberId).orElseThrow();
         OrderLines orderLines = loadOrderLines(productIds, quantities);
         orderLines.checkStocks();
-        int originalTotal = orderLines.originalTotal();
-        OrderPricing pricing = new OrderPricing(originalTotal, applyGradeDiscount(member, originalTotal), false);
+        CouponPolicy couponPolicy = resolveCouponPolicy(couponCode);
 
-        if (couponCode != null) {
-            pricing = CouponPolicyFactory.from(couponRepository.findByCode(couponCode)).apply(pricing, member.getGrade());
-        }
-        pricing = shippingFeePolicy.apply(pricing, member.getGrade());
-        pricing = sundayDiscountPolicy.apply(pricing, LocalDate.now(clock));
-        int total = pricing.total();
+        Order order = new Order(member, orderLines, couponPolicy);
+        int total = order.calculateTotal(LocalDate.now(clock));
 
         paymentGateway.pay(member.getCardNo(), total);
-        orderLines.decreaseStocks();
+        order.complete();
         notificationGateway.send(member.getEmail(), "주문 완료: " + total);
         return total;
     }
@@ -63,7 +56,10 @@ public class OrderService {
         return new OrderLines(lines);
     }
 
-    private int applyGradeDiscount(Member member, int total) {
-        return member.applyGradeDiscount(total);
+    private CouponPolicy resolveCouponPolicy(String couponCode) {
+        if (couponCode == null) {
+            return new NoEffectCouponPolicy();
+        }
+        return CouponPolicyFactory.from(couponRepository.findByCode(couponCode));
     }
 }
