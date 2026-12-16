@@ -58,8 +58,10 @@ class MemberTest {
         vip.changeGrade(Grade.VIP);
         Member gold = Member.join("영희");
         gold.changeGrade(Grade.GOLD);
+        Member normal = Member.join("민수");
 
         assertThat(vip.isVip()).isTrue();
         assertThat(gold.isVip()).isFalse();
+        assertThat(normal.isVip()).isFalse();
     }
 }

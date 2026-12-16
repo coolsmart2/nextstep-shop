@@ -29,6 +29,14 @@ class GradeTest {
 
     @Test
     void VIP_등급의_할인_금액은_정수로_내림한다() {
-        assertThat(Grade.VIP.applyDiscount(10_000)).isEqualTo(9_000);
+        // 10,001 × 0.9 = 9,000.9 → 9,000
+        assertThat(Grade.VIP.applyDiscount(10_001)).isEqualTo(9_000);
+    }
+
+    @Test
+    void VIP_등급만_VIP다() {
+        assertThat(Grade.VIP.isVip()).isTrue();
+        assertThat(Grade.GOLD.isVip()).isFalse();
+        assertThat(Grade.NORMAL.isVip()).isFalse();
     }
 }

@@ -14,4 +14,8 @@ public enum Grade {
             case VIP -> (int) (amount * 0.9);
         };
     }
+
+    public boolean isVip() {
+        return this == VIP;
+    }
 }
