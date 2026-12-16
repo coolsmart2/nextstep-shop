@@ -6,6 +6,7 @@ import nextstep.member.domain.Member;
 import nextstep.member.infra.MemberRepository;
 import nextstep.order.domain.CouponPolicyFactory;
 import nextstep.order.domain.OrderPricing;
+import nextstep.order.domain.ShippingFeePolicy;
 import nextstep.product.domain.Product;
 import nextstep.product.infra.ProductRepository;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,7 @@ public class OrderService {
     private final Clock clock;
     private final PaymentGateway paymentGateway;
     private final NotificationGateway notificationGateway;
+    private final ShippingFeePolicy shippingFeePolicy = ShippingFeePolicy.standard();
 
     public int order(Long memberId, List<Long> productIds, List<Integer> quantities, String couponCode) {
         Member member = memberRepository.findById(memberId).orElseThrow();
@@ -36,8 +38,8 @@ public class OrderService {
         if (couponCode != null) {
             pricing = CouponPolicyFactory.from(couponRepository.findByCode(couponCode)).apply(pricing, member.getGrade());
         }
-        int total = applyShippingFee(member, pricing.total(), pricing.freeShipping());
-        total = applySundayDiscount(total);
+        pricing = shippingFeePolicy.apply(pricing, member.getGrade());
+        int total = applySundayDiscount(pricing.total());
 
         paymentGateway.pay(member.getCardNo(), total);
         decreaseStocks(productIds, quantities);
@@ -58,11 +60,6 @@ public class OrderService {
 
     private int applyGradeDiscount(Member member, int total) {
         return member.applyGradeDiscount(total);
-    }
-
-    private int applyShippingFee(Member member, int total, boolean freeShipping) {
-        if (total < 50000 && !member.isVip() && !freeShipping) return total + 3000;
-        return total;
     }
 
     private int applySundayDiscount(int total) {
