@@ -7,6 +7,6 @@ public record FixedAmountCouponPolicy(int amount) implements CouponPolicy {
 
     @Override
     public OrderPricing apply(OrderPricing pricing, Grade grade) {
-        return pricing.withTotal(pricing.total() - amount);
+        return pricing.discount(amount);
     }
 }

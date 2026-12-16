@@ -11,6 +11,9 @@ public record FreeShippingCouponPolicy() implements CouponPolicy {
         if (grade.isVip()) {
             throw new BusinessRuleException("VIP 회원은 무료 배송 쿠폰을 사용할 수 없습니다.");
         }
-        return pricing.withFreeShipping(pricing.originalTotal() >= 10_000);
+        if (pricing.originalTotal() >= 10_000) {
+            return pricing.markFreeShipping();
+        }
+        return pricing;
     }
 }

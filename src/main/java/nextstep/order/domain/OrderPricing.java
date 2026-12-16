@@ -7,11 +7,15 @@ package nextstep.order.domain;
  */
 public record OrderPricing(int originalTotal, int total, boolean freeShipping) {
 
-    public OrderPricing withTotal(int total) {
-        return new OrderPricing(originalTotal, total, freeShipping);
+    public OrderPricing discount(int amount) {
+        return new OrderPricing(originalTotal, total - amount, freeShipping);
     }
 
-    public OrderPricing withFreeShipping(boolean freeShipping) {
-        return new OrderPricing(originalTotal, total, freeShipping);
+    public OrderPricing addFee(int fee) {
+        return new OrderPricing(originalTotal, total + fee, freeShipping);
+    }
+
+    public OrderPricing markFreeShipping() {
+        return new OrderPricing(originalTotal, total, true);
     }
 }
